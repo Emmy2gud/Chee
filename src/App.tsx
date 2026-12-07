@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -33,6 +34,11 @@ import {
   type ValueItem,
 } from './data/landingData'
 import { PickupForm } from './components/PickupForm'
+import heroImg from './assets/hero-garment-care.jpg'
+import aboutImg from './assets/about-craftsmanship.jpg'
+import pressingImg from './assets/service-pressing.jpg'
+import packagingImg from './assets/service-packaging.jpg'
+import deliveryImg from './assets/delivery-concierge.jpg'
 
 function renderValueIcon(icon: ValueItem['icon']) {
   const props = { size: 15 }
@@ -226,10 +232,11 @@ function App() {
               </div>
             </div>
 
-            <div className="visual-frame hero-visual" aria-hidden="true">
-              <div className="visual-frame-inner">
-                <Shirt size={36} strokeWidth={1.25} />
-              </div>
+            <div className="visual-frame hero-visual">
+              <img
+                src={heroImg}
+                alt="Tailored shirts and navy blazer hanging on wooden hangers in Chee's sunlit garment care studio"
+              />
             </div>
           </div>
         </section>
@@ -237,10 +244,11 @@ function App() {
         {/* About Section */}
         <section id="about" className="about-section">
           <div className="container about-grid">
-            <div className="visual-frame visual-frame-white about-visual" aria-hidden="true">
-              <div className="visual-frame-inner">
-                <Sparkles size={34} strokeWidth={1.25} />
-              </div>
+            <div className="visual-frame visual-frame-white about-visual">
+              <img
+                src={aboutImg}
+                alt="Garment care specialist inspecting and brushing a cream cashmere coat on a linen table"
+              />
             </div>
 
             <div>
@@ -350,10 +358,11 @@ function App() {
 
             <div className="showcase-grid">
               <div className="showcase-card">
-                <div className="visual-frame visual-frame-white showcase-visual" aria-hidden="true">
-                  <div className="visual-frame-inner">
-                    <Wind size={32} strokeWidth={1.25} />
-                  </div>
+                <div className="visual-frame visual-frame-white showcase-visual">
+                  <img
+                    src={pressingImg}
+                    alt="Precision hand-steaming of a tailored wool lapel and dress shirt"
+                  />
                 </div>
                 <div className="showcase-caption">
                   Precision hand-steaming and pressing for crisp, structured tailoring.
@@ -361,10 +370,11 @@ function App() {
               </div>
 
               <div className="showcase-card">
-                <div className="visual-frame visual-frame-white showcase-visual" aria-hidden="true">
-                  <div className="visual-frame-inner">
-                    <Package size={32} strokeWidth={1.25} />
-                  </div>
+                <div className="visual-frame visual-frame-white showcase-visual">
+                  <img
+                    src={packagingImg}
+                    alt="Breathable cream cotton garment covers with navy piping ready for wardrobe storage"
+                  />
                 </div>
                 <div className="showcase-caption">
                   Breathable garment covers and curated folding ready for your wardrobe.
@@ -474,10 +484,11 @@ function App() {
               </a>
             </div>
 
-            <div className="visual-frame visual-frame-white delivery-visual" aria-hidden="true">
-              <div className="visual-frame-inner">
-                <Truck size={36} strokeWidth={1.25} />
-              </div>
+            <div className="visual-frame visual-frame-white delivery-visual">
+              <img
+                src={deliveryImg}
+                alt="Freshly pressed garments in breathable cotton bags on an entryway bench ready for doorstep delivery"
+              />
             </div>
           </div>
         </section>

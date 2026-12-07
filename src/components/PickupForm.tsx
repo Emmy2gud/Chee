@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { CheckCircle2, MessageCircle } from 'lucide-react'
 import { SERVICES, TIME_WINDOWS } from '../data/landingData'
 
 export interface PickupBooking {
@@ -42,11 +42,11 @@ export function PickupForm({
   const [preferredDate, setPreferredDate] = useState('')
   const [preferredTime, setPreferredTime] = useState('')
   const [notes, setNotes] = useState('')
-
+const formRef = useRef(null);
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState<PickupBooking | null>(null)
-
+console.log(isSubmitting)
   function validate(): FormErrors {
     const next: FormErrors = {}
     if (!fullName.trim()) next.fullName = 'Please enter your full name.'
@@ -107,7 +107,7 @@ export function PickupForm({
   }
 
   function handleWhatsAppBooking() {
-    const lines = [
+    const message = [
       'Hello Chee Garment Care, I would like to book a pickup:',
       fullName ? `Name: ${fullName}` : null,
       phone ? `Phone: ${phone}` : null,
@@ -118,9 +118,42 @@ export function PickupForm({
       notes ? `Notes: ${notes}` : null,
     ].filter(Boolean)
 
-    const url = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`
+     const url = `https://wa.me/2349075281203?text=${message}`;
     window.open(url, '_blank', 'noopener,noreferrer')
   }
+
+
+
+
+
+
+// async function handleEmailBooking() {
+//   setIsSubmitting(true);
+
+//   try {
+//     const response = await emailjs.sendForm(
+//       import.meta.env.VITE_EMAILJS_SERVICE_ID,
+//       import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+//       formRef.current,
+//       {
+//         publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+//       }
+//     );
+
+//     console.log('Email sent:', response);
+
+//     alert('Your pickup request has been submitted!');
+
+//   } catch (error) {
+//     console.error('EmailJS error:', error);
+
+//     alert(`Failed: ${error.text || error.message}`);
+
+//   } finally {
+//     setIsSubmitting(false);
+//   }
+// }
+
 
   function handleReset() {
     setConfirmedBooking(null)
@@ -198,7 +231,7 @@ export function PickupForm({
 
   return (
     <div className="booking-card">
-      <form className="form-grid" onSubmit={handleSubmit} noValidate>
+      <form className="form-grid" onSubmit={handleSubmit} ref={formRef} noValidate>
         <div className="form-group">
           <label className="form-label" htmlFor="fullName">
             Full Name<span className="required">*</span>
@@ -363,8 +396,12 @@ export function PickupForm({
           />
         </div>
 
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+        <div className="col-span-full flex flex-col sm:flex-row gap-3 mt-1.5">
+          {/* <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#775a19] hover:bg-[#624913] text-white font-medium text-sm rounded-lg px-6 py-3 cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          >
             {isSubmitting ? (
               <>
                 <Loader2 size={16} className="spin" />
@@ -373,10 +410,10 @@ export function PickupForm({
             ) : (
               'Submit Pickup Request'
             )}
-          </button>
+          </button> */}
           <button
             type="button"
-            className="btn btn-whatsapp"
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-medium text-sm rounded-lg px-6 py-3 cursor-pointer transition-colors"
             onClick={handleWhatsAppBooking}
           >
             <MessageCircle size={16} />
