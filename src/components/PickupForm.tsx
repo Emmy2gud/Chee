@@ -413,7 +413,7 @@ console.log(isSubmitting)
           </button> */}
           <button
             type="button"
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-medium text-sm rounded-lg px-6 py-3 cursor-pointer transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-green-700 hover:bg-green-700 text-white font-medium text-sm rounded-sm px-6 py-3 cursor-pointer transition-colors"
             onClick={handleWhatsAppBooking}
           >
             <MessageCircle size={16} />
