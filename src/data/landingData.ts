@@ -1,8 +1,11 @@
 import heroImg from '../assets/hero-garment-care.jpg'
-import aboutImg from '../assets/about-craftsmanship.jpg'
-import pressingImg from '../assets/service-pressing.jpg'
-import packagingImg from '../assets/service-packaging.jpg'
-import deliveryImg from '../assets/delivery-concierge.jpg'
+import aboutImg from '../assets/cleaning8.jpeg'
+import pressingImg from '../assets/cleaning6.jpeg'
+import packagingImg from '../assets/cleaning7.jpeg'
+import deliveryImg from '../assets/cleaning1.jpeg'
+
+
+
 
 export interface ServiceProcessStep {
   step: string

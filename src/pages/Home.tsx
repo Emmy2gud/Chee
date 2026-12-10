@@ -9,9 +9,9 @@ import {
   renderServiceIcon,
   renderValueIcon,
 } from '../components/ServiceIcons'
-import heroImg from '../assets/hero-garment-care.jpg'
-import aboutImg from '../assets/about-craftsmanship.jpg'
-import pressingImg from '../assets/service-pressing.jpg'
+import heroImg from '../assets/cleaning5.jpeg'
+import aboutImg from '../assets/cleaning4.jpeg'
+import pressingImg from '../assets/cleaning6.jpeg'
 import packagingImg from '../assets/service-packaging.jpg'
 import deliveryImg from '../assets/delivery-concierge.jpg'
 
