@@ -1,9 +1,14 @@
-import { useRef, useState } from 'react'
-import { CheckCircle2, MessageCircle } from 'lucide-react'
-import { SERVICES, TIME_WINDOWS } from '../data/landingData'
+import { useState } from 'react'
+import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react'
+import { TIME_WINDOWS } from '../data/landingData'
+import { usePublicServices } from '../hooks/usePublicServices'
+import { useSettings } from '../context/SettingsContext'
+import { ApiError } from '../lib/api'
+import { publicApi } from '../lib/endpoints'
 
 export interface PickupBooking {
   reference: string
+  status?: string
   fullName: string
   phone: string
   email: string
@@ -23,9 +28,9 @@ interface FormErrors {
   pickupAddress?: string
   preferredDate?: string
   preferredTime?: string
+  general?: string
 }
 
-const STORAGE_KEY = 'chee_pickup_bookings'
 const TODAY_ISO = new Date().toISOString().split('T')[0]
 
 export function PickupForm({
@@ -35,6 +40,9 @@ export function PickupForm({
   selectedService: string
   onServiceChange: (service: string) => void
 }) {
+  const { services } = usePublicServices()
+  const { settings } = useSettings()
+
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -42,21 +50,29 @@ export function PickupForm({
   const [preferredDate, setPreferredDate] = useState('')
   const [preferredTime, setPreferredTime] = useState('')
   const [notes, setNotes] = useState('')
-const formRef = useRef(null);
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState<PickupBooking | null>(null)
-console.log(isSubmitting)
+
+  const matchedService = services.find(
+    (s) =>
+      s.title === selectedService ||
+      s.slug === selectedService ||
+      String(s.numericId) === selectedService,
+  )
+
   function validate(): FormErrors {
     const next: FormErrors = {}
     if (!fullName.trim()) next.fullName = 'Please enter your full name.'
     if (!phone.trim() || phone.replace(/\D/g, '').length < 7) {
       next.phone = 'Please enter a valid phone or WhatsApp number.'
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       next.email = 'Please enter a valid email address.'
     }
-    if (!selectedService) next.serviceType = 'Please select a service type.'
+    if (!selectedService || !matchedService) {
+      next.serviceType = 'Please select a service type.'
+    }
     if (!pickupAddress.trim()) next.pickupAddress = 'Please enter your pickup address.'
     if (!preferredDate) next.preferredDate = 'Please choose a preferred pickup date.'
     if (!preferredTime) next.preferredTime = 'Please select a preferred time window.'
@@ -69,7 +85,7 @@ console.log(isSubmitting)
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const validationErrors = validate()
     if (Object.keys(validationErrors).length > 0) {
@@ -77,83 +93,82 @@ console.log(isSubmitting)
       return
     }
 
+    if (!matchedService?.numericId) {
+      setErrors({ serviceType: 'Please select a valid service.' })
+      return
+    }
+
     setIsSubmitting(true)
-    setTimeout(() => {
-      const randomDigits = Math.floor(1000 + Math.random() * 9000)
-      const booking: PickupBooking = {
-        reference: `CH-${new Date().getFullYear()}-${randomDigits}`,
+    setErrors({})
+
+    try {
+      const res = await publicApi.createPickupRequest({
+        full_name: fullName.trim(),
+        phone: phone.trim(),
+        email: email.trim() ? email.trim() : null,
+        address: pickupAddress.trim(),
+        pickup_date: preferredDate,
+        time_slot: preferredTime,
+        service_id: matchedService.numericId,
+        notes: notes.trim() ? notes.trim() : null,
+      })
+
+      setConfirmedBooking({
+        reference: res.data.reference,
+        status: res.data.status,
         fullName: fullName.trim(),
         phone: phone.trim(),
         email: email.trim(),
-        serviceType: selectedService,
+        serviceType: matchedService.title,
         pickupAddress: pickupAddress.trim(),
         preferredDate,
         preferredTime,
         notes: notes.trim(),
         submittedAt: new Date().toISOString(),
+      })
+    } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        const next: FormErrors = {}
+        if (err.errors.full_name?.[0]) next.fullName = err.errors.full_name[0]
+        if (err.errors.phone?.[0]) next.phone = err.errors.phone[0]
+        if (err.errors.email?.[0]) next.email = err.errors.email[0]
+        if (err.errors.service_id?.[0]) next.serviceType = err.errors.service_id[0]
+        if (err.errors.address?.[0]) next.pickupAddress = err.errors.address[0]
+        if (err.errors.pickup_date?.[0]) next.preferredDate = err.errors.pickup_date[0]
+        if (err.errors.time_slot?.[0]) next.preferredTime = err.errors.time_slot[0]
+        if (Object.keys(next).length === 0) {
+          next.general = err.message
+        }
+        setErrors(next)
+      } else {
+        setErrors({
+          general:
+            err instanceof Error
+              ? err.message
+              : 'Unable to submit pickup request right now. Please try again or book via WhatsApp.',
+        })
       }
-
-      try {
-        const existingRaw = localStorage.getItem(STORAGE_KEY)
-        const existing: PickupBooking[] = existingRaw ? JSON.parse(existingRaw) : []
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([booking, ...existing]))
-      } catch {
-        // Ignore storage errors in private browsing modes
-      }
-
+    } finally {
       setIsSubmitting(false)
-      setConfirmedBooking(booking)
-    }, 550)
+    }
   }
 
   function handleWhatsAppBooking() {
-    const message = [
+    const whatsappNumber = String(settings.whatsapp || '2349075281203').replace(/\D/g, '')
+    const lines = [
       'Hello Chee Garment Care, I would like to book a pickup:',
       fullName ? `Name: ${fullName}` : null,
       phone ? `Phone: ${phone}` : null,
-      selectedService ? `Service: ${selectedService}` : null,
+      matchedService ? `Service: ${matchedService.title}` : selectedService ? `Service: ${selectedService}` : null,
       pickupAddress ? `Address: ${pickupAddress}` : null,
       preferredDate ? `Date: ${preferredDate}` : null,
       preferredTime ? `Time Window: ${preferredTime}` : null,
       notes ? `Notes: ${notes}` : null,
     ].filter(Boolean)
 
-     const url = `https://wa.me/2349075281203?text=${message}`;
+    const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`
     window.open(url, '_blank', 'noopener,noreferrer')
   }
-
-
-
-
-
-
-// async function handleEmailBooking() {
-//   setIsSubmitting(true);
-
-//   try {
-//     const response = await emailjs.sendForm(
-//       import.meta.env.VITE_EMAILJS_SERVICE_ID,
-//       import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-//       formRef.current,
-//       {
-//         publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
-//       }
-//     );
-
-//     console.log('Email sent:', response);
-
-//     alert('Your pickup request has been submitted!');
-
-//   } catch (error) {
-//     console.error('EmailJS error:', error);
-
-//     alert(`Failed: ${error.text || error.message}`);
-
-//   } finally {
-//     setIsSubmitting(false);
-//   }
-// }
-
 
   function handleReset() {
     setConfirmedBooking(null)
@@ -196,7 +211,8 @@ console.log(isSubmitting)
             <div>
               <div className="summary-label">Contact</div>
               <div className="summary-value">
-                {confirmedBooking.phone} · {confirmedBooking.email}
+                {confirmedBooking.phone}
+                {confirmedBooking.email ? ` · ${confirmedBooking.email}` : ''}
               </div>
             </div>
             <div>
@@ -231,7 +247,13 @@ console.log(isSubmitting)
 
   return (
     <div className="booking-card">
-      <form className="form-grid" onSubmit={handleSubmit} ref={formRef} noValidate>
+      <form className="form-grid" onSubmit={handleSubmit} noValidate>
+        {errors.general && (
+          <div className="col-span-full rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
+            {errors.general}
+          </div>
+        )}
+
         <div className="form-group">
           <label className="form-label" htmlFor="fullName">
             Full Name<span className="required">*</span>
@@ -261,7 +283,7 @@ console.log(isSubmitting)
             name="phone"
             type="tel"
             className={`form-input ${errors.phone ? 'has-error' : ''}`}
-            placeholder="+1 (555) 000-0000"
+            placeholder="+234 700 000 0000"
             value={phone}
             onChange={(e) => {
               setPhone(e.target.value)
@@ -274,7 +296,7 @@ console.log(isSubmitting)
 
         <div className="form-group">
           <label className="form-label" htmlFor="email">
-            Email Address<span className="required">*</span>
+            Email Address
           </label>
           <input
             id="email"
@@ -287,7 +309,6 @@ console.log(isSubmitting)
               setEmail(e.target.value)
               clearError('email')
             }}
-            required
           />
           {errors.email && <span className="field-error">{errors.email}</span>}
         </div>
@@ -300,7 +321,7 @@ console.log(isSubmitting)
             id="serviceType"
             name="serviceType"
             className={`form-select ${errors.serviceType ? 'has-error' : ''}`}
-            value={selectedService}
+            value={matchedService?.title ?? selectedService}
             onChange={(e) => {
               onServiceChange(e.target.value)
               clearError('serviceType')
@@ -308,7 +329,7 @@ console.log(isSubmitting)
             required
           >
             <option value="">Select a service</option>
-            {SERVICES.map((service) => (
+            {services.map((service) => (
               <option key={service.id} value={service.title}>
                 {service.title}
               </option>
@@ -397,23 +418,23 @@ console.log(isSubmitting)
         </div>
 
         <div className="col-span-full flex flex-col sm:flex-row gap-3 mt-1.5">
-          {/* <button
+          <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#775a19] hover:bg-[#624913] text-white font-medium text-sm rounded-lg px-6 py-3 cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#775a19] hover:bg-[#624913] text-white font-medium text-sm rounded-sm px-6 py-3 cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>
-                <Loader2 size={16} className="spin" />
+                <Loader2 size={16} className="animate-spin" />
                 Submitting Request...
               </>
             ) : (
               'Submit Pickup Request'
             )}
-          </button> */}
+          </button>
           <button
             type="button"
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-green-700 hover:bg-green-700 text-white font-medium text-sm rounded-sm px-6 py-3 cursor-pointer transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 text-white font-medium text-sm rounded-sm px-6 py-3 cursor-pointer transition-colors"
             onClick={handleWhatsAppBooking}
           >
             <MessageCircle size={16} />

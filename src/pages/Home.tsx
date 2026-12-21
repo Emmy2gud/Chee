@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Clock, Package, Sparkles, Truck } from 'lucide-react'
-import { COMMITMENTS, EXPERIENCE_ITEMS, SERVICES, VALUES } from '../data/landingData'
+import { COMMITMENTS, EXPERIENCE_ITEMS, VALUES } from '../data/landingData'
+import { usePublicServices } from '../hooks/usePublicServices'
 import { PickupForm } from '../components/PickupForm'
 import {
   renderCommitmentIcon,
@@ -17,6 +18,7 @@ import deliveryImg from '../assets/delivery-concierge.jpg'
 
 export function Home() {
   const [selectedService, setSelectedService] = useState('')
+  const { services } = usePublicServices()
 
   function handleBookService(serviceTitle: string) {
     setSelectedService(serviceTitle)
@@ -213,7 +215,7 @@ export function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-10">
-            {SERVICES.map((service) => (
+            {services.map((service) => (
               <article
                 key={service.id}
                 className="bg-white border border-[#e8e4dc] hover:border-[#775a19]/40 rounded-[10px] p-7 shadow-[0_2px_12px_rgba(27,35,51,0.04)] flex flex-col justify-between transition-all hover:-translate-y-0.5"
@@ -226,7 +228,7 @@ export function Home() {
                     {service.title}
                   </h3>
                   <p className="text-[13.5px] text-[#4e5460] leading-relaxed mb-5">
-                    {service.description}
+                    {service.shortDescription}
                   </p>
                 </div>
 

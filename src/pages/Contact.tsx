@@ -3,11 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { CtaBanner, PageBanner } from '../components/Layout'
 import { PickupForm } from '../components/PickupForm'
+import { useSettings } from '../context/SettingsContext'
 
 export function Contact() {
   const [searchParams] = useSearchParams()
   const initialService = searchParams.get('service') ?? ''
   const [selectedService, setSelectedService] = useState(initialService)
+  const { settings } = useSettings()
+  const whatsappNumber = String(settings.whatsapp || '23470620257107').replace(/\D/g, '')
 
   return (
     <>
@@ -38,29 +41,29 @@ export function Contact() {
                   <Phone size={16} className="text-[#775a19] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-[#1b2333]">Phone &amp; WhatsApp</div>
-                    <div>+234 706 202 57107</div>
+                    <div>{String(settings.phone || '+234 706 202 57107')}</div>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <Mail size={16} className="text-[#775a19] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-[#1b2333]">Email</div>
-                    <div>concierge@cheecare.com</div>
+                    <div>{String(settings.email || 'concierge@cheecare.com')}</div>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <Clock size={16} className="text-[#775a19] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-[#1b2333]">Service Hours</div>
-                    <div>Mon – Sat: 8:00 AM – 8:00 PM</div>
-                    <div>Sunday: 10:00 AM – 4:00 PM</div>
+                    <div>{String(settings.hours_weekday || 'Mon – Sat: 8:00 AM – 8:00 PM')}</div>
+                    <div>{String(settings.hours_weekend || 'Sunday: 10:00 AM – 4:00 PM')}</div>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <MapPin size={16} className="text-[#775a19] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-[#1b2333]">Service Area</div>
-                    <div>Doorstep Pickup &amp; Delivery Across Metro Neighborhoods</div>
+                    <div>{String(settings.service_area || 'Doorstep Pickup & Delivery Across Metro Neighborhoods')}</div>
                   </div>
                 </li>
               </ul>
@@ -78,7 +81,7 @@ export function Contact() {
                 garment inquiries.
               </p>
               <a
-                href="https://wa.me/23470620257107"
+                href={`https://wa.me/${whatsappNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white text-[13px] font-medium rounded-md px-5 py-2.5 transition-colors"

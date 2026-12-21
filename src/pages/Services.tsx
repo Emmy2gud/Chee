@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { SERVICES } from '../data/landingData'
+import { usePublicServices } from '../hooks/usePublicServices'
 import { CtaBanner, PageBanner } from '../components/Layout'
 import { renderServiceIcon } from '../components/ServiceIcons'
 
 export function Services() {
+  const { services } = usePublicServices()
+
   return (
     <>
       <PageBanner
@@ -29,7 +31,7 @@ export function Services() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {SERVICES.map((service) => (
+            {services.map((service) => (
               <article
                 key={service.id}
                 className="bg-white border border-[#e8e4dc] hover:border-[#775a19]/40 rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.04)] flex flex-col justify-between transition-all hover:-translate-y-0.5"
@@ -52,7 +54,7 @@ export function Services() {
                       </h3>
                     </div>
                     <p className="text-[13.5px] text-[#4e5460] leading-relaxed">
-                      {service.description}
+                      {service.shortDescription}
                     </p>
                   </div>
                 </div>

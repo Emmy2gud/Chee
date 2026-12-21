@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+import { useSettings } from '../context/SettingsContext'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -62,6 +63,7 @@ export function CtaBanner({ serviceTitle }: { serviceTitle?: string }) {
 
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { settings } = useSettings()
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `text-[13.5px] font-medium transition-colors ${
@@ -99,6 +101,9 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/services" className={navLinkClass}>
               Services
             </NavLink>
+            <NavLink to="/blog" className={navLinkClass}>
+              Journal
+            </NavLink>
             <NavLink to="/contact" className={navLinkClass}>
               Contact
             </NavLink>
@@ -135,6 +140,13 @@ export function Layout({ children }: { children: ReactNode }) {
               onClick={() => setMobileMenuOpen(false)}
             >
               Services
+            </NavLink>
+            <NavLink
+              to="/blog"
+              className={navLinkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Journal
             </NavLink>
             <NavLink
               to="/contact"
@@ -203,6 +215,11 @@ export function Layout({ children }: { children: ReactNode }) {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/blog" className="hover:text-white transition-colors">
+                    Journal
+                  </Link>
+                </li>
+                <li>
                   <Link to="/contact" className="hover:text-white transition-colors">
                     Book a Pickup
                   </Link>
@@ -215,8 +232,8 @@ export function Layout({ children }: { children: ReactNode }) {
                 Service Hours
               </div>
               <ul className="space-y-2.5 text-[13px] text-[#a6adba]">
-                <li>Monday – Saturday: 8:00 AM – 8:00 PM</li>
-                <li>Sunday: 10:00 AM – 4:00 PM</li>
+                <li>{String(settings.hours_weekday || 'Monday – Saturday: 8:00 AM – 8:00 PM')}</li>
+                <li>{String(settings.hours_weekend || 'Sunday: 10:00 AM – 4:00 PM')}</li>
               </ul>
             </div>
 
@@ -225,9 +242,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 Contact Us
               </div>
               <ul className="space-y-2.5 text-[13px] text-[#a6adba]">
-                <li>Concierge: +1 (555) 234-5678</li>
-                <li>concierge@cheecare.com</li>
-                <li>Doorstep Pickup &amp; Delivery Service</li>
+                <li>Concierge: {String(settings.phone || '+234 706 202 57107')}</li>
+                <li>{String(settings.email || 'concierge@cheecare.com')}</li>
+                <li>{String(settings.service_area || 'Doorstep Pickup & Delivery Service')}</li>
               </ul>
             </div>
           </div>
@@ -235,6 +252,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 text-[12px] text-[#a6adba]">
             <span>&copy; {CURRENT_YEAR} Chee Garment Care. All rights reserved.</span>
             <div className="flex gap-4">
+              <Link to="/admin/login" className="hover:text-white transition-colors">
+                Admin Portal
+              </Link>
               <Link to="/contact" className="hover:text-white transition-colors">
                 Privacy Policy
               </Link>

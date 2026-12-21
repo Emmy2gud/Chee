@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
+import { adminAuthApi } from '../../lib/endpoints'
+
+export function AdminResetPassword() {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState(searchParams.get('email') || '')
+  const [token, setToken] = useState(searchParams.get('token') || '')
+  const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (password.length < 12) {
+      setError('Password must be at least 12 characters.')
+      return
+    }
+    if (password !== passwordConfirmation) {
+      setError('Passwords do not match.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      await adminAuthApi.resetPassword({
+        token,
+        email: email.trim(),
+        password,
+        password_confirmation: passwordConfirmation,
+      })
+      navigate('/admin/login', { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset password.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#fbf9f5] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[420px] bg-white border border-[#e8e4dc] rounded-[14px] p-8 shadow-[0_12px_36px_rgba(27,35,51,0.06)]">
+        <div className="text-center mb-6">
+          <div className="w-11 h-11 rounded-[8px] bg-[#1b2333] text-[#b59449] inline-flex items-center justify-center font-serif text-[20px] font-bold mb-3">
+            C
+          </div>
+          <h1 className="font-serif text-[24px] font-semibold text-[#1b2333]">Set New Password</h1>
+          <p className="text-[13px] text-[#6e7480] mt-1">Minimum 12 characters required.</p>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1.5">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-white border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[14px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1.5">
+              Reset Token
+            </label>
+            <input
+              type="text"
+              required
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              className="w-full bg-white border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[14px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1.5">
+              New Password (min 12 chars)
+            </label>
+            <input
+              type="password"
+              required
+              minLength={12}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-white border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[14px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1.5">
+              Confirm Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={12}
+              value={passwordConfirmation}
+              onChange={(e) => setPasswordConfirmation(e.target.value)}
+              className="w-full bg-white border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[14px]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full inline-flex items-center justify-center gap-2 bg-[#775a19] hover:bg-[#624913] text-white text-[14px] font-medium rounded-md py-2.5 transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            {submitting && <Loader2 size={16} className="animate-spin" />}
+            Reset Password
+          </button>
+          <div className="text-center pt-1">
+            <Link to="/admin/login" className="text-[12.5px] text-[#775a19] hover:underline">
+              Back to Sign In
+            </Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
