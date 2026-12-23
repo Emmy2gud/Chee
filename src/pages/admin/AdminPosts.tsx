@@ -1,26 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Copy, FileText, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, FileText, Plus, Trash2 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
-import {
-  POST_STATUS_META,
-  adminCategoriesApi,
-  adminPostsApi,
-} from '../../lib/endpoints'
-import type { Category, LaravelPaginated, Post, PostStatus } from '../../types/api'
-
-function formatDate(str?: string | null) {
-  if (!str) return '—'
-  const d = new Date(str)
-  if (Number.isNaN(d.getTime())) return str
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
+import { ErrorAlert, SearchInput } from '../../components/ui/FormControls'
+import { Pagination } from '../../components/ui/Pagination'
+import { PostStatusBadge } from '../../components/ui/StatusBadge'
+import { POST_STATUSES, POST_STATUS_META } from '../../constants/statuses'
+import { adminCategoriesApi, adminPostsApi } from '../../lib/endpoints'
+import { formatDate } from '../../utils/format'
+import type { Category, LaravelPaginated, Post } from '../../types/api'
 
 export function AdminPosts() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [page, setPage] = useState(1)
+  const [reloadTick, setReloadTick] = useState(0)
 
   const [categories, setCategories] = useState<Category[]>([])
   const [result, setResult] = useState<LaravelPaginated<Post> | null>(null)
@@ -34,32 +29,35 @@ export function AdminPosts() {
       .catch(() => {})
   }, [])
 
-  const loadPosts = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminPostsApi.list({
+  useEffect(() => {
+    let active = true
+    adminPostsApi
+      .list({
         q: q.trim() || undefined,
         status: status || undefined,
         category_id: categoryId || undefined,
         page,
       })
-      setResult(res)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load blog posts.')
-    } finally {
-      setLoading(false)
+      .then((res) => {
+        if (!active) return
+        setResult(res)
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load blog posts.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-  }, [q, status, categoryId, page])
-
-  useEffect(() => {
-    void loadPosts()
-  }, [loadPosts])
+  }, [q, status, categoryId, page, reloadTick])
 
   async function handleDuplicate(post: Post) {
     try {
       await adminPostsApi.duplicate(post.id)
-      await loadPosts()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to duplicate post.')
     }
@@ -69,7 +67,7 @@ export function AdminPosts() {
     if (!window.confirm(`Delete "${post.title}"?`)) return
     try {
       await adminPostsApi.delete(post.id)
-      await loadPosts()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete post.')
     }
@@ -92,19 +90,14 @@ export function AdminPosts() {
     >
       <div className="space-y-5">
         <div className="bg-white border border-[#e8e4dc] rounded-[10px] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7480]" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value)
-                setPage(1)
-              }}
-              placeholder="Search posts..."
-              className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md pl-8 pr-3 py-2 text-[13px]"
-            />
-          </div>
+          <SearchInput
+            value={q}
+            onChange={(val) => {
+              setQ(val)
+              setPage(1)
+            }}
+            placeholder="Search posts..."
+          />
 
           <select
             value={status}
@@ -115,7 +108,7 @@ export function AdminPosts() {
             className="bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3 py-2 text-[13px]"
           >
             <option value="">All Statuses</option>
-            {(['published', 'draft', 'scheduled'] as PostStatus[]).map((st) => (
+            {POST_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {POST_STATUS_META[st].label}
               </option>
@@ -139,11 +132,7 @@ export function AdminPosts() {
           </select>
         </div>
 
-        {error && (
-          <div className="bg-rose-50 border border-rose-200 rounded-md px-4 py-3 text-[13px] text-rose-700">
-            {error}
-          </div>
-        )}
+        <ErrorAlert message={error} />
 
         <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
           {loading ? (
@@ -181,100 +170,74 @@ export function AdminPosts() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#efece6]">
-                  {posts.map((post) => {
-                    const meta = POST_STATUS_META[post.status] ?? {
-                      label: post.status,
-                      badgeClass: 'bg-gray-50 text-gray-700 border-gray-200',
-                    }
-                    return (
-                      <tr key={post.id} className="hover:bg-[#fbf9f5]/70">
-                        <td className="px-5 py-3.5">
+                  {posts.map((post) => (
+                    <tr key={post.id} className="hover:bg-[#fbf9f5]/70">
+                      <td className="px-5 py-3.5">
+                        <Link
+                          to={`/admin/posts/${post.id}`}
+                          className="font-semibold text-[#1b2333] hover:text-[#775a19]"
+                        >
+                          {post.title}
+                        </Link>
+                        <div className="text-[12px] text-[#6e7480] font-mono">/{post.slug}</div>
+                      </td>
+                      <td className="px-5 py-3.5 text-[#4e5460]">
+                        {post.category?.name || 'Uncategorized'}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <PostStatusBadge status={post.status} />
+                      </td>
+                      <td className="px-5 py-3.5 text-[#4e5460]">{post.reading_time} min</td>
+                      <td className="px-5 py-3.5 text-[#4e5460]">
+                        {formatDate(post.published_at || post.created_at)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-3">
                           <Link
                             to={`/admin/posts/${post.id}`}
-                            className="font-semibold text-[#1b2333] hover:text-[#775a19]"
+                            className="text-[12.5px] font-semibold text-[#775a19] hover:underline"
                           >
-                            {post.title}
+                            Edit
                           </Link>
-                          <div className="text-[12px] text-[#6e7480] font-mono">/{post.slug}</div>
-                        </td>
-                        <td className="px-5 py-3.5 text-[#4e5460]">
-                          {post.category?.name || 'Uncategorized'}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${meta.badgeClass}`}
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicate(post)}
+                            className="text-[#6e7480] hover:text-[#1b2333] cursor-pointer"
+                            title="Duplicate as draft"
+                            aria-label="Duplicate post"
                           >
-                            {meta.label}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5 text-[#4e5460]">{post.reading_time} min</td>
-                        <td className="px-5 py-3.5 text-[#4e5460]">
-                          {formatDate(post.published_at || post.created_at)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-3">
-                            <Link
-                              to={`/admin/posts/${post.id}`}
-                              className="text-[12.5px] font-semibold text-[#775a19] hover:underline"
-                            >
-                              Edit
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => handleDuplicate(post)}
-                              className="text-[#6e7480] hover:text-[#1b2333] cursor-pointer"
-                              title="Duplicate as draft"
-                              aria-label="Duplicate post"
-                            >
-                              <Copy size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(post)}
-                              className="text-[#6e7480] hover:text-rose-600 cursor-pointer"
-                              title="Delete post"
-                              aria-label="Delete post"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                            <Copy size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(post)}
+                            className="text-[#6e7480] hover:text-rose-600 cursor-pointer"
+                            title="Delete post"
+                            aria-label="Delete post"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           )}
 
-          {result && result.last_page > 1 && (
-            <div className="px-5 py-3.5 border-t border-[#efece6] flex items-center justify-between text-[12.5px] text-[#4e5460]">
-              <span>
-                Showing {result.from ?? 0}–{result.to ?? 0} of {result.total}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 rounded border border-[#e8e4dc] disabled:opacity-40 cursor-pointer"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= result.last_page}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="px-3 py-1 rounded border border-[#e8e4dc] disabled:opacity-40 cursor-pointer"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+          {result && (
+            <Pagination
+              currentPage={page}
+              lastPage={result.last_page}
+              from={result.from}
+              to={result.to}
+              total={result.total}
+              onPageChange={setPage}
+            />
           )}
         </div>
       </div>
     </AdminLayout>
   )
 }
-

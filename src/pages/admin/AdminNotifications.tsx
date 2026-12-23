@@ -1,50 +1,45 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
+import { ErrorAlert } from '../../components/ui/FormControls'
+import { Pagination } from '../../components/ui/Pagination'
 import { adminNotificationsApi } from '../../lib/endpoints'
+import { formatDateTime } from '../../utils/format'
 import type { DatabaseNotification, LaravelPaginated } from '../../types/api'
-
-function formatDateTime(str?: string | null) {
-  if (!str) return '—'
-  const d = new Date(str)
-  if (Number.isNaN(d.getTime())) return str
-  return d.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 
 export function AdminNotifications() {
   const [page, setPage] = useState(1)
+  const [reloadTick, setReloadTick] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
   const [result, setResult] = useState<LaravelPaginated<DatabaseNotification> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadNotifications = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminNotificationsApi.list(page)
-      setUnreadCount(res.unread_count ?? 0)
-      setResult(res.data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load notifications.')
-    } finally {
-      setLoading(false)
-    }
-  }, [page])
-
   useEffect(() => {
-    void loadNotifications()
-  }, [loadNotifications])
+    let active = true
+    adminNotificationsApi
+      .list(page)
+      .then((res) => {
+        if (!active) return
+        setUnreadCount(res.unread_count ?? 0)
+        setResult(res.data)
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load notifications.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [page, reloadTick])
 
   async function handleMarkRead(id: string) {
     try {
       await adminNotificationsApi.markRead(id)
-      await loadNotifications()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to mark notification as read.')
     }
@@ -53,7 +48,7 @@ export function AdminNotifications() {
   async function handleMarkAllRead() {
     try {
       await adminNotificationsApi.markAllRead()
-      await loadNotifications()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to mark all as read.')
     }
@@ -77,11 +72,7 @@ export function AdminNotifications() {
         )
       }
     >
-      {error && (
-        <div className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-5" />
 
       <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
         {loading ? (
@@ -120,7 +111,7 @@ export function AdminNotifications() {
                       <p className="text-[13px] text-[#4e5460] mt-0.5">{String(subtitle)}</p>
                     ) : null}
                     <div className="text-[11.5px] text-[#6e7480] mt-1">
-                      {formatDateTime(n.created_at)}
+                      {formatDateTime(n.created_at, false)}
                     </div>
                   </div>
                   {isUnread && (
@@ -138,33 +129,14 @@ export function AdminNotifications() {
           </ul>
         )}
 
-        {result && result.last_page > 1 && (
-          <div className="px-5 py-3.5 border-t border-[#efece6] flex items-center justify-between text-[12.5px] text-[#4e5460]">
-            <span>
-              Page {result.current_page} of {result.last_page}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded border border-[#e8e4dc] disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= result.last_page}
-                onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1 rounded border border-[#e8e4dc] disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+        {result && (
+          <Pagination
+            currentPage={result.current_page}
+            lastPage={result.last_page}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </AdminLayout>
   )
 }
-

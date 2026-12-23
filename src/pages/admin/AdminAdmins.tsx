@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Loader2, Search, Trash2, UserPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Loader2, Trash2, UserPlus } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
-import { useAuth } from '../../context/AuthContext'
+import { ErrorAlert, SearchInput } from '../../components/ui/FormControls'
+import { useAuth } from '../../context/authStore'
 import { adminUsersApi } from '../../lib/endpoints'
 import type { Admin } from '../../types/api'
 
@@ -9,6 +10,7 @@ export function AdminAdmins() {
   const { admin: currentAdmin } = useAuth()
   const [q, setQ] = useState('')
   const [activeFilter, setActiveFilter] = useState('')
+  const [reloadTick, setReloadTick] = useState(0)
   const [admins, setAdmins] = useState<Admin[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -16,27 +18,31 @@ export function AdminAdmins() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const loadAdmins = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminUsersApi.list({
+  useEffect(() => {
+    let active = true
+    adminUsersApi
+      .list({
         q: q.trim() || undefined,
         active: activeFilter || undefined,
       })
-      setAdmins(res.data ?? [])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load admins.')
-    } finally {
-      setLoading(false)
+      .then((res) => {
+        if (!active) return
+        setAdmins(res.data ?? [])
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load admins.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-  }, [q, activeFilter])
-
-  useEffect(() => {
-    void loadAdmins()
-  }, [loadAdmins])
+  }, [q, activeFilter, reloadTick])
 
   function resetForm() {
     setEditingId(null)
@@ -50,12 +56,12 @@ export function AdminAdmins() {
     setError(null)
     try {
       if (editingId) {
-        await adminUsersApi.update(editingId, { name: name.trim(), email: email.trim() })
+        await adminUsersApi.update(editingId, { name: name.trim(), email: email.trim(), password: password.trim() })
       } else {
-        await adminUsersApi.create({ name: name.trim(), email: email.trim() })
+        await adminUsersApi.create({ name: name.trim(), email: email.trim(), password: password.trim() })
       }
       resetForm()
-      await loadAdmins()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save admin.')
     } finally {
@@ -67,7 +73,7 @@ export function AdminAdmins() {
     setError(null)
     try {
       await adminUsersApi.toggleActive(item.id)
-      await loadAdmins()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update admin status.')
     }
@@ -78,7 +84,7 @@ export function AdminAdmins() {
     setError(null)
     try {
       await adminUsersApi.delete(item.id)
-      await loadAdmins()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete admin.')
     }
@@ -86,11 +92,7 @@ export function AdminAdmins() {
 
   return (
     <AdminLayout title="Administrators">
-      {error && (
-        <div className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-5" />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] gap-6 items-start">
         <form
@@ -117,6 +119,18 @@ export function AdminAdmins() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
+              className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
+            />
+          </div>
+                    <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1">
+              Password *
+            </label>
+            <input
+              type="text"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
             />
           </div>
@@ -155,16 +169,7 @@ export function AdminAdmins() {
 
         <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
           <div className="p-4 border-b border-[#efece6] flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7480]" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search admins..."
-                className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md pl-8 pr-3 py-2 text-[13px]"
-              />
-            </div>
+            <SearchInput value={q} onChange={setQ} placeholder="Search admins..." className="flex-1" />
             <select
               value={activeFilter}
               onChange={(e) => setActiveFilter(e.target.value)}
@@ -252,4 +257,3 @@ export function AdminAdmins() {
     </AdminLayout>
   )
 }
-

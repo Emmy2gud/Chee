@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Loader2, Search, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
+import { ErrorAlert, SearchInput } from '../../components/ui/FormControls'
 import { adminCategoriesApi } from '../../lib/endpoints'
 import type { Category } from '../../types/api'
 
 export function AdminCategories() {
   const [q, setQ] = useState('')
+  const [reloadTick, setReloadTick] = useState(0)
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -16,22 +18,25 @@ export function AdminCategories() {
   const [description, setDescription] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const loadCategories = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminCategoriesApi.list({ q: q.trim() || undefined })
-      setCategories(res.data ?? [])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load categories.')
-    } finally {
-      setLoading(false)
-    }
-  }, [q])
-
   useEffect(() => {
-    void loadCategories()
-  }, [loadCategories])
+    let active = true
+    adminCategoriesApi
+      .list({ q: q.trim() || undefined })
+      .then((res) => {
+        if (!active) return
+        setCategories(res.data ?? [])
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load categories.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [q, reloadTick])
 
   function resetForm() {
     setEditingId(null)
@@ -63,7 +68,7 @@ export function AdminCategories() {
         await adminCategoriesApi.create(payload)
       }
       resetForm()
-      await loadCategories()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save category.')
     } finally {
@@ -76,7 +81,7 @@ export function AdminCategories() {
     setError(null)
     try {
       await adminCategoriesApi.delete(cat.id)
-      await loadCategories()
+      setReloadTick((t) => t + 1)
     } catch (err) {
       setError(
         err instanceof Error
@@ -88,11 +93,7 @@ export function AdminCategories() {
 
   return (
     <AdminLayout title="Blog Categories">
-      {error && (
-        <div className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-5" />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.5fr] gap-6 items-start">
         <form
@@ -161,16 +162,7 @@ export function AdminCategories() {
 
         <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
           <div className="p-4 border-b border-[#efece6]">
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7480]" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search categories..."
-                className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md pl-8 pr-3 py-2 text-[13px]"
-              />
-            </div>
+            <SearchInput value={q} onChange={setQ} placeholder="Search categories..." />
           </div>
 
           {loading ? (
@@ -224,4 +216,3 @@ export function AdminCategories() {
     </AdminLayout>
   )
 }
-

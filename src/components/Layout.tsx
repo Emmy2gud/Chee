@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/settingsStore'
+import { BrandLogo } from './BrandLogo'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -74,21 +75,8 @@ export function Layout({ children }: { children: ReactNode }) {
     <div id="top" className="min-h-screen flex flex-col bg-[#fbf9f5]">
       <header className="sticky top-0 z-50 bg-[#fbf9f5]/95 backdrop-blur-md border-b border-[#efece6]">
         <div className="max-w-[1140px] mx-auto px-6 h-[72px] flex items-center justify-between gap-6">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <span
-              className="w-[34px] h-[34px] rounded-[7px] bg-[#1b2333] text-[#b59449] inline-flex items-center justify-center font-serif text-[17px] font-bold shrink-0"
-              aria-hidden="true"
-            >
-              C
-            </span>
-            <span className="flex flex-col leading-[1.15]">
-              <span className="font-serif text-[16px] font-bold tracking-[0.04em] text-[#1b2333]">
-                CHEE
-              </span>
-              <span className="text-[10px] tracking-[0.1em] uppercase text-[#775a19]">
-                Garment Care &amp; Hospitality
-              </span>
-            </span>
+          <Link to="/" className="inline-flex items-center">
+            <BrandLogo variant="light" subtitle={String(settings.tagline || 'Garment Care & Hospitality')} />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7" aria-label="Primary Navigation">
@@ -172,21 +160,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="max-w-[1140px] mx-auto px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.1fr] gap-10 pb-11 border-b border-white/12">
             <div>
-              <Link to="/" className="inline-flex items-center gap-2.5">
-                <span
-                  className="w-[34px] h-[34px] rounded-[7px] bg-[#232d40] text-[#b59449] inline-flex items-center justify-center font-serif text-[17px] font-bold shrink-0"
-                  aria-hidden="true"
-                >
-                  C
-                </span>
-                <span className="flex flex-col leading-[1.15]">
-                  <span className="font-serif text-[16px] font-bold tracking-[0.04em] text-[#f8f6f2]">
-                    CHEE
-                  </span>
-                  <span className="text-[10px] tracking-[0.1em] uppercase text-[#b59449]">
-                    Garment Care &amp; Hospitality
-                  </span>
-                </span>
+              <Link to="/" className="inline-flex items-center">
+                <BrandLogo variant="dark" subtitle={String(settings.tagline || 'Garment Care & Hospitality')} />
               </Link>
               <p className="mt-3.5 text-[13px] text-[#a6adba] max-w-[240px] leading-relaxed">
                 Thoughtful garment care, precision pressing, and warm doorstep hospitality for
@@ -242,7 +217,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 Contact Us
               </div>
               <ul className="space-y-2.5 text-[13px] text-[#a6adba]">
-                <li>Concierge: {String(settings.phone || '+234 706 202 57107')}</li>
+                <li>Concierge: {String(settings.phone )}</li>
                 <li>{String(settings.email || 'concierge@cheecare.com')}</li>
                 <li>{String(settings.service_area || 'Doorstep Pickup & Delivery Service')}</li>
               </ul>

@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { BrandLogoCard } from '../../components/BrandLogo'
+import { useAuth } from '../../context/authStore'
+import { ApiError } from '../../lib/api'
+import { ErrorAlert } from '../../components/ui/FormControls'
 
 export function AdminRegister() {
   const { isAuthenticated, register } = useAuth()
@@ -40,7 +43,13 @@ export function AdminRegister() {
       })
       navigate('/admin/dashboard', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to complete registration.')
+      if (err instanceof ApiError && (err.status === 404 || err.status === 409)) {
+        setError(
+          'Initial admin registration is disabled or closed on this server (an admin account already exists or the bootstrap key is not enabled). Please sign in or ask an existing administrator to invite you.',
+        )
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to complete registration.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -50,9 +59,7 @@ export function AdminRegister() {
     <div className="min-h-screen bg-[#fbf9f5] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-[440px] bg-white border border-[#e8e4dc] rounded-[14px] p-8 shadow-[0_12px_36px_rgba(27,35,51,0.06)]">
         <div className="text-center mb-6">
-          <div className="w-11 h-11 rounded-[8px] bg-[#1b2333] text-[#b59449] inline-flex items-center justify-center font-serif text-[20px] font-bold mb-3">
-            C
-          </div>
+          <BrandLogoCard />
           <h1 className="font-serif text-[24px] font-semibold text-[#1b2333]">
             First Admin Setup
           </h1>
@@ -61,11 +68,7 @@ export function AdminRegister() {
           </p>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
-            {error}
-          </div>
-        )}
+        <ErrorAlert message={error} className="mb-4" />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -151,4 +154,3 @@ export function AdminRegister() {
     </div>
   )
 }
-

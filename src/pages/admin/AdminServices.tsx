@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Briefcase, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Briefcase, Plus, Trash2 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
+import { ErrorAlert, SearchInput } from '../../components/ui/FormControls'
 import { resolveMediaUrl } from '../../lib/api'
 import { adminServicesApi } from '../../lib/endpoints'
 import type { Service } from '../../types/api'
@@ -15,26 +16,29 @@ export function AdminServices() {
   const [orderDirty, setOrderDirty] = useState(false)
   const [savingOrder, setSavingOrder] = useState(false)
 
-  const loadServices = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminServicesApi.list({
+  useEffect(() => {
+    let active = true
+    adminServicesApi
+      .list({
         q: q.trim() || undefined,
         active: activeFilter || undefined,
       })
-      setServices(res.data ?? [])
-      setOrderDirty(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load services.')
-    } finally {
-      setLoading(false)
+      .then((res) => {
+        if (!active) return
+        setServices(res.data ?? [])
+        setOrderDirty(false)
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load services.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [q, activeFilter])
-
-  useEffect(() => {
-    void loadServices()
-  }, [loadServices])
 
   async function handleToggle(svc: Service) {
     try {
@@ -105,16 +109,12 @@ export function AdminServices() {
     >
       <div className="space-y-5">
         <div className="bg-white border border-[#e8e4dc] rounded-[10px] p-4 flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7480]" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search services..."
-              className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md pl-8 pr-3 py-2 text-[13px]"
-            />
-          </div>
+          <SearchInput
+            value={q}
+            onChange={setQ}
+            placeholder="Search services..."
+            className="flex-1"
+          />
           <select
             value={activeFilter}
             onChange={(e) => setActiveFilter(e.target.value)}
@@ -126,11 +126,7 @@ export function AdminServices() {
           </select>
         </div>
 
-        {error && (
-          <div className="bg-rose-50 border border-rose-200 rounded-md px-4 py-3 text-[13px] text-rose-700">
-            {error}
-          </div>
-        )}
+        <ErrorAlert message={error} />
 
         <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
           {loading ? (
@@ -250,4 +246,3 @@ export function AdminServices() {
     </AdminLayout>
   )
 }
-

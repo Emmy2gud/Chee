@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Loader2 } from 'lucide-react'
+import { BrandLogoCard } from '../../components/BrandLogo'
 import { adminAuthApi } from '../../lib/endpoints'
 
 export function AdminForgotPassword() {
@@ -27,9 +28,7 @@ export function AdminForgotPassword() {
     <div className="min-h-screen bg-[#fbf9f5] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-[420px] bg-white border border-[#e8e4dc] rounded-[14px] p-8 shadow-[0_12px_36px_rgba(27,35,51,0.06)]">
         <div className="text-center mb-6">
-          <div className="w-11 h-11 rounded-[8px] bg-[#1b2333] text-[#b59449] inline-flex items-center justify-center font-serif text-[20px] font-bold mb-3">
-            C
-          </div>
+          <BrandLogoCard />
           <h1 className="font-serif text-[24px] font-semibold text-[#1b2333]">Reset Password</h1>
           <p className="text-[13px] text-[#6e7480] mt-1">
             Enter your admin email to receive a password reset link.

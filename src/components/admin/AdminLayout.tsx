@@ -16,8 +16,9 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authStore'
 import { adminNotificationsApi } from '../../lib/endpoints'
+import { BrandLogo } from '../BrandLogo'
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -108,18 +109,8 @@ export function AdminLayout({
       >
         <div className="overflow-y-auto">
           <div className="h-[68px] px-5 flex items-center justify-between border-b border-white/10">
-            <Link to="/admin/dashboard" className="inline-flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-[6px] bg-[#232d40] text-[#b59449] inline-flex items-center justify-center font-serif text-[16px] font-bold">
-                C
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className="font-serif text-[15px] font-bold tracking-[0.04em] text-white">
-                  CHEE
-                </span>
-                <span className="text-[9.5px] tracking-[0.12em] uppercase text-[#b59449]">
-                  Admin Portal
-                </span>
-              </span>
+            <Link to="/admin/dashboard" className="inline-flex items-center">
+              <BrandLogo variant="dark" subtitle="Admin Portal" size="sm" />
             </Link>
             <button
               type="button"

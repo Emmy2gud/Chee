@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { CtaBanner, PageBanner } from '../components/Layout'
 import { PickupForm } from '../components/PickupForm'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/settingsStore'
 
 export function Contact() {
   const [searchParams] = useSearchParams()
@@ -41,7 +41,7 @@ export function Contact() {
                   <Phone size={16} className="text-[#775a19] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-[#1b2333]">Phone &amp; WhatsApp</div>
-                    <div>{String(settings.phone || '+234 706 202 57107')}</div>
+                    <div>{String(settings.phone || '+234 706 202 5707')}</div>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">

@@ -1,33 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
-import { PICKUP_STATUS_META, adminPickupsApi } from '../../lib/endpoints'
+import { ErrorAlert } from '../../components/ui/FormControls'
+import { PickupStatusBadge } from '../../components/ui/StatusBadge'
+import { PICKUP_STATUSES, PICKUP_STATUS_META } from '../../constants/statuses'
+import { adminPickupsApi } from '../../lib/endpoints'
+import { formatDateTime } from '../../utils/format'
 import type { PickupRequest, PickupStatus } from '../../types/api'
-
-const ALL_STATUSES: PickupStatus[] = [
-  'new',
-  'confirmed',
-  'collected',
-  'in_process',
-  'ready',
-  'out_for_delivery',
-  'delivered',
-  'cancelled',
-]
-
-function formatDateTime(str?: string | null) {
-  if (!str) return '—'
-  const d = new Date(str)
-  if (Number.isNaN(d.getTime())) return str
-  return d.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 
 export function AdminPickupRequestDetail() {
   const { id } = useParams<{ id: string }>()
@@ -45,28 +25,30 @@ export function AdminPickupRequestDetail() {
   const [adminNotes, setAdminNotes] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesSaved, setNotesSaved] = useState(false)
-
   const [deleting, setDeleting] = useState(false)
 
-  const loadDetail = useCallback(async () => {
+  useEffect(() => {
     if (!id) return
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await adminPickupsApi.get(id)
-      setRequest(res.data)
-      setNextStatus(res.data.status)
-      setAdminNotes(res.data.admin_notes ?? '')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load pickup request.')
-    } finally {
-      setLoading(false)
+    let active = true
+    adminPickupsApi
+      .get(id)
+      .then((res) => {
+        if (!active) return
+        setRequest(res.data)
+        setNextStatus(res.data.status)
+        setAdminNotes(res.data.admin_notes ?? '')
+        setError(null)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load pickup request.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [id])
-
-  useEffect(() => {
-    void loadDetail()
-  }, [loadDetail])
 
   async function handleStatusSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -74,15 +56,16 @@ export function AdminPickupRequestDetail() {
     setSavingStatus(true)
     setError(null)
     try {
-      const res = await adminPickupsApi.updateStatus(id, {
+      await adminPickupsApi.updateStatus(id, {
         status: nextStatus,
         note: statusNote.trim() || null,
         force: forceTransition,
       })
-      setRequest(res.data)
+      const refreshed = await adminPickupsApi.get(id)
+      setRequest(refreshed.data)
+      setNextStatus(refreshed.data.status)
       setStatusNote('')
       setForceTransition(false)
-      await loadDetail()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update status.')
     } finally {
@@ -120,12 +103,6 @@ export function AdminPickupRequestDetail() {
   }
 
   const history = request?.status_histories ?? request?.histories ?? []
-  const statusMeta = request
-    ? PICKUP_STATUS_META[request.status] ?? {
-        label: request.status,
-        badgeClass: 'bg-gray-50 text-gray-700 border-gray-200',
-      }
-    : null
 
   return (
     <AdminLayout
@@ -154,11 +131,7 @@ export function AdminPickupRequestDetail() {
         </Link>
       </div>
 
-      {error && (
-        <div className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-5" />
 
       {loading ? (
         <div className="bg-white border border-[#e8e4dc] rounded-[12px] p-10 text-center text-[13.5px] text-[#6e7480]">
@@ -170,7 +143,6 @@ export function AdminPickupRequestDetail() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-6 items-start">
-          {/* Left Column */}
           <div className="space-y-6">
             <div className="bg-white border border-[#e8e4dc] rounded-[12px] p-6 shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#efece6] mb-5">
@@ -182,13 +154,7 @@ export function AdminPickupRequestDetail() {
                     {request.reference}
                   </div>
                 </div>
-                {statusMeta && (
-                  <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold border ${statusMeta.badgeClass}`}
-                  >
-                    {statusMeta.label}
-                  </span>
-                )}
+                <PickupStatusBadge status={request.status} size="md" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13.5px]">
@@ -250,7 +216,6 @@ export function AdminPickupRequestDetail() {
               </div>
             </div>
 
-            {/* Internal Admin Notes */}
             <form
               onSubmit={handleNotesSubmit}
               className="bg-white border border-[#e8e4dc] rounded-[12px] p-6 shadow-[0_2px_12px_rgba(27,35,51,0.03)] space-y-3"
@@ -259,9 +224,7 @@ export function AdminPickupRequestDetail() {
                 <h2 className="font-serif text-[17px] font-semibold text-[#1b2333]">
                   Internal Admin Notes
                 </h2>
-                {notesSaved && (
-                  <span className="text-[12px] font-medium text-emerald-700">Saved</span>
-                )}
+                {notesSaved && <span className="text-[12px] font-medium text-emerald-700">Saved</span>}
               </div>
               <p className="text-[12.5px] text-[#6e7480]">
                 Private staff notes (kept separate from customer-visible status history).
@@ -284,15 +247,12 @@ export function AdminPickupRequestDetail() {
             </form>
           </div>
 
-          {/* Right Column */}
           <div className="space-y-6">
             <form
               onSubmit={handleStatusSubmit}
               className="bg-white border border-[#e8e4dc] rounded-[12px] p-6 shadow-[0_2px_12px_rgba(27,35,51,0.03)] space-y-4"
             >
-              <h2 className="font-serif text-[17px] font-semibold text-[#1b2333]">
-                Update Status
-              </h2>
+              <h2 className="font-serif text-[17px] font-semibold text-[#1b2333]">Update Status</h2>
               <div>
                 <label className="block text-[12px] font-medium text-[#4e5460] mb-1">
                   New Status
@@ -302,7 +262,7 @@ export function AdminPickupRequestDetail() {
                   onChange={(e) => setNextStatus(e.target.value as PickupStatus)}
                   className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3 py-2 text-[13.5px]"
                 >
-                  {ALL_STATUSES.map((st) => (
+                  {PICKUP_STATUSES.map((st) => (
                     <option key={st} value={st}>
                       {PICKUP_STATUS_META[st].label}
                     </option>
@@ -340,7 +300,6 @@ export function AdminPickupRequestDetail() {
               </button>
             </form>
 
-            {/* Status History */}
             <div className="bg-white border border-[#e8e4dc] rounded-[12px] p-6 shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
               <h2 className="font-serif text-[17px] font-semibold text-[#1b2333] mb-4">
                 Status History
@@ -349,33 +308,27 @@ export function AdminPickupRequestDetail() {
                 <p className="text-[13px] text-[#6e7480]">No status transitions recorded yet.</p>
               ) : (
                 <ol className="space-y-4 border-l-2 border-[#e8e4dc] pl-4">
-                  {history.map((item, idx) => {
-                    const meta = PICKUP_STATUS_META[item.status] ?? {
-                      label: item.status,
-                      badgeClass: 'bg-gray-50 text-gray-700 border-gray-200',
-                    }
-                    return (
-                      <li key={item.id ?? idx} className="relative">
-                        <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#775a19]" />
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[13px] font-semibold text-[#1b2333]">
-                            {meta.label}
-                          </span>
-                          <span className="text-[11px] text-[#6e7480]">
-                            {formatDateTime(item.created_at)}
-                          </span>
+                  {history.map((item, idx) => (
+                    <li key={item.id ?? idx} className="relative">
+                      <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#775a19]" />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-[#1b2333]">
+                          {PICKUP_STATUS_META[item.status]?.label ?? item.status}
+                        </span>
+                        <span className="text-[11px] text-[#6e7480]">
+                          {formatDateTime(item.created_at)}
+                        </span>
+                      </div>
+                      {item.note && (
+                        <p className="text-[12.5px] text-[#4e5460] mt-1">{item.note}</p>
+                      )}
+                      {(item.admin?.name || item.changed_by) && (
+                        <div className="text-[11px] text-[#6e7480] mt-0.5">
+                          By {item.admin?.name ?? item.changed_by}
                         </div>
-                        {item.note && (
-                          <p className="text-[12.5px] text-[#4e5460] mt-1">{item.note}</p>
-                        )}
-                        {(item.admin?.name || item.changed_by) && (
-                          <div className="text-[11px] text-[#6e7480] mt-0.5">
-                            By {item.admin?.name ?? item.changed_by}
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
+                      )}
+                    </li>
+                  ))}
                 </ol>
               )}
             </div>
@@ -385,4 +338,3 @@ export function AdminPickupRequestDetail() {
     </AdminLayout>
   )
 }
-

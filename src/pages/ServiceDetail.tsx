@@ -18,13 +18,13 @@ export function ServiceDetail() {
   useEffect(() => {
     if (!slug) return
     let active = true
-    setNotFound(false)
     publicApi
       .getServiceBySlug(slug)
       .then((res) => {
         if (!active) return
         if (res?.data) {
           setApiService(mapServiceResource(res.data))
+          setNotFound(false)
         }
       })
       .catch((err) => {

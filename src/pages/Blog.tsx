@@ -2,16 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, BookOpen, Calendar, Clock, Search } from 'lucide-react'
 import { CtaBanner, PageBanner } from '../components/Layout'
+import { Pagination } from '../components/ui/Pagination'
 import { resolveMediaUrl } from '../lib/api'
 import { publicApi } from '../lib/endpoints'
+import { formatDate } from '../utils/format'
 import type { CategoryResource, PostResource } from '../types/api'
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return dateStr
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 export function Blog() {
   const { slug: routeCategory } = useParams<{ slug?: string }>()
@@ -32,13 +27,7 @@ export function Blog() {
   const [knownCategories, setKnownCategories] = useState<CategoryResource[]>([])
 
   useEffect(() => {
-    setSearchInput(queryParam)
-  }, [queryParam])
-
-  useEffect(() => {
     let active = true
-    setLoading(true)
-    setError(null)
 
     const fetcher = routeCategory
       ? publicApi.getBlogByCategory(routeCategory, { q: queryParam || undefined, page: pageParam })
@@ -53,6 +42,7 @@ export function Blog() {
         if (!active) return
         const items = Array.isArray(res?.data) ? res.data : []
         setPosts(items)
+        setError(null)
         if (res?.meta) {
           setMeta({
             current_page: res.meta.current_page,
@@ -96,10 +86,12 @@ export function Blog() {
       next.delete('q')
     }
     next.delete('page')
+    setLoading(true)
     setSearchParams(next)
   }
 
   function handleSelectCategory(catSlug: string) {
+    setLoading(true)
     if (!catSlug) {
       navigate('/blog')
       return
@@ -111,6 +103,7 @@ export function Blog() {
     const next = new URLSearchParams(searchParams)
     if (nextPage <= 1) next.delete('page')
     else next.set('page', String(nextPage))
+    setLoading(true)
     setSearchParams(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -129,7 +122,6 @@ export function Blog() {
 
       <section className="bg-[#fbf9f5] py-12 md:py-16">
         <div className="max-w-[1140px] mx-auto px-6">
-          {/* Filter & Search Bar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 border-b border-[#e8e4dc] mb-10">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -210,7 +202,6 @@ export function Blog() {
             </div>
           ) : (
             <div className="space-y-10">
-              {/* Featured Post */}
               {featuredPost && (
                 <article className="bg-white border border-[#e8e4dc] rounded-[14px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.04)] grid grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
                   <Link
@@ -267,7 +258,6 @@ export function Blog() {
                 </article>
               )}
 
-              {/* Grid Posts */}
               {gridPosts.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {gridPosts.map((post) => (
@@ -313,9 +303,7 @@ export function Blog() {
                         </div>
                       </div>
                       <div className="px-6 py-4 border-t border-[#efece6] flex items-center justify-between text-[12.5px]">
-                        <span className="text-[#6e7480]">
-                          {formatDate(post.published_at)}
-                        </span>
+                        <span className="text-[#6e7480]">{formatDate(post.published_at)}</span>
                         <Link
                           to={`/blog/${post.slug}`}
                           className="inline-flex items-center gap-1 font-semibold text-[#775a19] hover:underline"
@@ -328,28 +316,13 @@ export function Blog() {
                 </div>
               )}
 
-              {/* Pagination */}
-              {meta && meta.last_page > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-4">
-                  <button
-                    type="button"
-                    disabled={meta.current_page <= 1}
-                    onClick={() => handlePageChange(meta.current_page - 1)}
-                    className="px-3.5 py-2 rounded-md border border-[#e8e4dc] bg-white text-[13px] font-medium text-[#1b2333] disabled:opacity-40 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <span className="px-3 text-[13px] text-[#4e5460]">
-                    Page {meta.current_page} of {meta.last_page}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={meta.current_page >= meta.last_page}
-                    onClick={() => handlePageChange(meta.current_page + 1)}
-                    className="px-3.5 py-2 rounded-md border border-[#e8e4dc] bg-white text-[13px] font-medium text-[#1b2333] disabled:opacity-40 cursor-pointer"
-                  >
-                    Next
-                  </button>
+              {meta && (
+                <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden">
+                  <Pagination
+                    currentPage={meta.current_page}
+                    lastPage={meta.last_page}
+                    onPageChange={handlePageChange}
+                  />
                 </div>
               )}
             </div>
@@ -361,4 +334,3 @@ export function Blog() {
     </>
   )
 }
-
