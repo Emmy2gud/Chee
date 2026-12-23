@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authStore'
 import { adminAuthApi } from '../../lib/endpoints'
 
 export function AdminAccount() {

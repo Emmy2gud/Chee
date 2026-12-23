@@ -10,15 +10,11 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { AdminLayout } from '../../components/admin/AdminLayout'
-import { PICKUP_STATUS_META, adminDashboardApi } from '../../lib/endpoints'
+import { ErrorAlert } from '../../components/ui/FormControls'
+import { PickupStatusBadge } from '../../components/ui/StatusBadge'
+import { adminDashboardApi } from '../../lib/endpoints'
+import { formatDate } from '../../utils/format'
 import type { DashboardData } from '../../types/api'
-
-function formatDate(str?: string | null) {
-  if (!str) return '—'
-  const d = new Date(str)
-  if (Number.isNaN(d.getTime())) return str
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 export function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
@@ -55,10 +51,7 @@ export function AdminDashboard() {
     : []
 
   const perDay = Array.isArray(data?.requests_per_day) ? data.requests_per_day : []
-  const maxPerDay = Math.max(
-    1,
-    ...perDay.map((row) => Number(row.count ?? row.total ?? 1)),
-  )
+  const maxPerDay = Math.max(1, ...perDay.map((row) => Number(row.count ?? row.total ?? 1)))
 
   return (
     <AdminLayout title="Dashboard">
@@ -69,12 +62,9 @@ export function AdminDashboard() {
           ))}
         </div>
       ) : error ? (
-        <div className="bg-white border border-rose-200 rounded-[10px] p-6 text-[13.5px] text-rose-700">
-          {error}
-        </div>
+        <ErrorAlert message={error} />
       ) : (
         <div className="space-y-6">
-          {/* KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {kpis.map((kpi) => {
               const Icon = kpi.icon
@@ -99,16 +89,13 @@ export function AdminDashboard() {
             })}
           </div>
 
-          {/* Requests Per Day Chart */}
           {perDay.length > 0 && (
             <div className="bg-white border border-[#e8e4dc] rounded-[12px] p-6 shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h2 className="font-serif text-[18px] font-semibold text-[#1b2333]">
-                    Requests Per Day
-                  </h2>
-                  <p className="text-[12.5px] text-[#6e7480]">Recent daily pickup volume</p>
-                </div>
+              <div className="mb-5">
+                <h2 className="font-serif text-[18px] font-semibold text-[#1b2333]">
+                  Requests Per Day
+                </h2>
+                <p className="text-[12.5px] text-[#6e7480]">Recent daily pickup volume</p>
               </div>
               <div className="h-44 flex items-end gap-2 pt-4">
                 {perDay.map((row, idx) => {
@@ -136,7 +123,6 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* Latest Requests */}
           <div className="bg-white border border-[#e8e4dc] rounded-[12px] overflow-hidden shadow-[0_2px_12px_rgba(27,35,51,0.03)]">
             <div className="px-6 py-4 border-b border-[#efece6] flex items-center justify-between">
               <h2 className="font-serif text-[18px] font-semibold text-[#1b2333]">
@@ -163,42 +149,32 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#efece6]">
-                    {data.latest_requests.map((req) => {
-                      const meta = PICKUP_STATUS_META[req.status] ?? {
-                        label: req.status,
-                        badgeClass: 'bg-gray-50 text-gray-700 border-gray-200',
-                      }
-                      return (
-                        <tr key={req.id} className="hover:bg-[#fbf9f5]/70">
-                          <td className="px-5 py-3.5 font-mono text-[12.5px] font-semibold text-[#1b2333]">
-                            {req.reference}
-                          </td>
-                          <td className="px-5 py-3.5">
-                            <div className="font-medium text-[#1b2333]">{req.full_name}</div>
-                            <div className="text-[12px] text-[#6e7480]">{req.phone}</div>
-                          </td>
-                          <td className="px-5 py-3.5 text-[#4e5460]">
-                            <div>{formatDate(req.pickup_date)}</div>
-                            <div className="text-[12px] text-[#6e7480]">{req.time_slot}</div>
-                          </td>
-                          <td className="px-5 py-3.5">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${meta.badgeClass}`}
-                            >
-                              {meta.label}
-                            </span>
-                          </td>
-                          <td className="px-5 py-3.5 text-right">
-                            <Link
-                              to={`/admin/pickup-requests/${req.id}`}
-                              className="text-[12.5px] font-semibold text-[#775a19] hover:underline"
-                            >
-                              Manage
-                            </Link>
-                          </td>
-                        </tr>
-                      )
-                    })}
+                    {data.latest_requests.map((req) => (
+                      <tr key={req.id} className="hover:bg-[#fbf9f5]/70">
+                        <td className="px-5 py-3.5 font-mono text-[12.5px] font-semibold text-[#1b2333]">
+                          {req.reference}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="font-medium text-[#1b2333]">{req.full_name}</div>
+                          <div className="text-[12px] text-[#6e7480]">{req.phone}</div>
+                        </td>
+                        <td className="px-5 py-3.5 text-[#4e5460]">
+                          <div>{formatDate(req.pickup_date)}</div>
+                          <div className="text-[12px] text-[#6e7480]">{req.time_slot}</div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <PickupStatusBadge status={req.status} />
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <Link
+                            to={`/admin/pickup-requests/${req.id}`}
+                            className="text-[12.5px] font-semibold text-[#775a19] hover:underline"
+                          >
+                            Manage
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -213,4 +189,3 @@ export function AdminDashboard() {
     </AdminLayout>
   )
 }
-

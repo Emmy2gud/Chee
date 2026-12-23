@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -14,26 +12,7 @@ import {
   setStoredToken,
 } from '../lib/api'
 import type { Admin, AuthResponse } from '../types/api'
-
-interface AuthContextValue {
-  admin: Admin | null
-  token: string | null
-  loading: boolean
-  isAuthenticated: boolean
-  login: (email: string, password: string, remember?: boolean) => Promise<Admin>
-  register: (payload: {
-    registration_key: string
-    name: string
-    email: string
-    password: string
-    password_confirmation: string
-  }) => Promise<Admin>
-  logout: () => Promise<void>
-  refreshMe: () => Promise<Admin | null>
-  setAdmin: (admin: Admin | null) => void
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+import { AuthContext, type AuthContextValue } from './authStore'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
@@ -72,12 +51,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession])
 
   useEffect(() => {
-    if (token) {
-      void refreshMe()
-    } else {
-      setLoading(false)
+    if (!token) return
+    let active = true
+    apiFetch<{ data?: Admin } | Admin>('/admin/me')
+      .then((res) => {
+        if (!active) return
+        const resolved = 'data' in res && res.data ? res.data : (res as Admin)
+        setAdmin(resolved)
+      })
+      .catch(() => {
+        if (active) clearSession()
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-  }, [token, refreshMe])
+  }, [token, clearSession])
 
   const login = useCallback(
     async (email: string, password: string, remember = false): Promise<Admin> => {
@@ -142,12 +133,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return ctx
-}
-

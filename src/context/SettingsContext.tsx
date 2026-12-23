@@ -1,27 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { apiFetch } from '../lib/api'
+import { useEffect, useState, type ReactNode } from 'react'
+import { publicApi } from '../lib/endpoints'
 import type { PublicSettings } from '../types/api'
-
-interface SettingsContextValue {
-  settings: PublicSettings
-  loading: boolean
-}
-
-const DEFAULT_SETTINGS: PublicSettings = {
-  site_name: 'CHEE',
-  tagline: 'Garment Care & Hospitality',
-  phone: '+234 706 202 57107',
-  whatsapp: '23470620257107',
-  email: 'concierge@cheecare.com',
-  hours_weekday: 'Mon – Sat: 8:00 AM – 8:00 PM',
-  hours_weekend: 'Sunday: 10:00 AM – 4:00 PM',
-  service_area: 'Doorstep Pickup & Delivery Across Metro Neighborhoods',
-}
-
-const SettingsContext = createContext<SettingsContextValue>({
-  settings: DEFAULT_SETTINGS,
-  loading: false,
-})
+import { DEFAULT_SETTINGS, SettingsContext } from './settingsStore'
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_SETTINGS)
@@ -29,9 +9,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true
-    apiFetch<{ data: PublicSettings }>('/settings', { skipAuth: true })
+    publicApi
+      .getSettings()
       .then((res) => {
-        if (active && res?.data && typeof res.data === 'object') {
+        if (active && res?.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
           setSettings({ ...DEFAULT_SETTINGS, ...res.data })
         }
       })
@@ -52,8 +33,3 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     </SettingsContext.Provider>
   )
 }
-
-export function useSettings() {
-  return useContext(SettingsContext)
-}
-

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react'
 import { TIME_WINDOWS } from '../data/landingData'
 import { usePublicServices } from '../hooks/usePublicServices'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/settingsStore'
 import { ApiError } from '../lib/api'
 import { publicApi } from '../lib/endpoints'
 
@@ -41,6 +41,7 @@ export function PickupForm({
   onServiceChange: (service: string) => void
 }) {
   const { services } = usePublicServices()
+
   const { settings } = useSettings()
 
   const [fullName, setFullName] = useState('')
@@ -154,7 +155,7 @@ export function PickupForm({
   }
 
   function handleWhatsAppBooking() {
-    const whatsappNumber = String(settings.whatsapp || '2349075281203').replace(/\D/g, '')
+    const whatsappNumber = String(settings.whatsapp || '2347062025707').replace(/\D/g, '')
     const lines = [
       'Hello Chee Garment Care, I would like to book a pickup:',
       fullName ? `Name: ${fullName}` : null,

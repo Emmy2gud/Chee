@@ -4,14 +4,8 @@ import { ArrowLeft, ArrowRight, BookOpen, Calendar, Clock } from 'lucide-react'
 import { CtaBanner, PageBanner } from '../components/Layout'
 import { resolveMediaUrl } from '../lib/api'
 import { publicApi } from '../lib/endpoints'
+import { formatDate } from '../utils/format'
 import type { PostResource } from '../types/api'
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return dateStr
-  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-}
 
 export function BlogPost() {
   const { slug } = useParams<{ slug: string }>()
@@ -22,14 +16,13 @@ export function BlogPost() {
   useEffect(() => {
     if (!slug) return
     let active = true
-    setLoading(true)
-    setNotFound(false)
 
     publicApi
       .getBlogPostBySlug(slug)
       .then((res) => {
         if (!active) return
         setPost(res?.data ?? null)
+        setNotFound(false)
       })
       .catch(() => {
         if (!active) return
@@ -95,17 +88,14 @@ export function BlogPost() {
 
           <div className="flex flex-wrap items-center gap-3 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#775a19] mb-3">
             {post.category && (
-              <Link
-                to={`/blog/category/${post.category.slug}`}
-                className="hover:underline"
-              >
+              <Link to={`/blog/category/${post.category.slug}`} className="hover:underline">
                 {post.category.name}
               </Link>
             )}
             {post.published_at && (
               <span className="text-[#6e7480] font-normal normal-case tracking-normal inline-flex items-center gap-1">
                 <Calendar size={13} />
-                {formatDate(post.published_at)}
+                {formatDate(post.published_at, 'long')}
               </span>
             )}
             <span className="text-[#6e7480] font-normal normal-case tracking-normal inline-flex items-center gap-1">
@@ -203,4 +193,3 @@ export function BlogPost() {
     </>
   )
 }
-
