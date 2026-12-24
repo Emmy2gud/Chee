@@ -122,18 +122,6 @@ export function AdminAdmins() {
               className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
             />
           </div>
-                    <div>
-            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1">
-              Password *
-            </label>
-            <input
-              type="text"
-         
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
-            />
-          </div>
           <div>
             <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1">
               Email Address *
