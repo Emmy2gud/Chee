@@ -8,7 +8,7 @@ export interface SettingsContextValue {
 
 export const DEFAULT_SETTINGS: PublicSettings = {
   site_name: 'CHEE',
-  tagline: 'Garment Care & Hospitality',
+  // tagline: 'Garment Care & Hospitality',
   phone: '+234 706 202 5707',
   whatsapp: '2347062025707',
   email: 'cheeluxurygarmentcare@gmail.com',
