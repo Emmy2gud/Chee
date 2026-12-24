@@ -128,7 +128,7 @@ export function AdminAdmins() {
             </label>
             <input
               type="text"
-              required
+         
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
