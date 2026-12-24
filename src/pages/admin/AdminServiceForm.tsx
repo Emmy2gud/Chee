@@ -7,7 +7,7 @@ import { adminServicesApi } from '../../lib/endpoints'
 
 export function AdminServiceForm() {
   const { id } = useParams<{ id: string }>()
-  const isEdit = Boolean(id && id !== 'new')
+  const isEdit = Boolean(id && id !== 'new...')
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
