@@ -76,7 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 bg-[#fbf9f5]/95 backdrop-blur-md border-b border-[#efece6]">
         <div className="max-w-[1140px] mx-auto px-6 h-[72px] flex items-center justify-between gap-6">
           <Link to="/" className="inline-flex items-center">
-            <BrandLogo variant="light" subtitle={String(settings.tagline || 'Garment Care & Hospitality')} />
+            <BrandLogo variant="light" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7" aria-label="Primary Navigation">
@@ -161,7 +161,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.1fr] gap-10 pb-11 border-b border-white/12">
             <div>
               <Link to="/" className="inline-flex items-center">
-                <BrandLogo variant="dark" subtitle={String(settings.tagline || 'Garment Care & Hospitality')} />
+                <BrandLogo variant="dark" />
               </Link>
               <p className="mt-3.5 text-[13px] text-[#a6adba] max-w-[240px] leading-relaxed">
                 Thoughtful garment care, precision pressing, and warm doorstep hospitality for

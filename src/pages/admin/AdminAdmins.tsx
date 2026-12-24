@@ -48,6 +48,7 @@ export function AdminAdmins() {
     setEditingId(null)
     setName('')
     setEmail('')
+    setPassword('')
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -131,6 +132,18 @@ export function AdminAdmins() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12.5px] font-medium text-[#1b2333] mb-1">
+              Password {editingId ? '(optional)' : '*'}
+            </label>
+            <input
+              type="password"
+              required={!editingId}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-[#fbf9f5] border border-[#e8e4dc] focus:border-[#775a19] focus:outline-none rounded-md px-3.5 py-2 text-[13.5px]"
             />
           </div>
